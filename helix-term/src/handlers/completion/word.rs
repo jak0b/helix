@@ -1,10 +1,12 @@
-use std::{borrow::Cow, sync::Arc};
+use std::{borrow::Cow, collections::HashSet, sync::Arc};
 
 use helix_core::{self as core, chars::char_is_word, completion::CompletionProvider, movement};
 use helix_event::TaskHandle;
 use helix_stdx::rope::RopeSliceExt as _;
 use helix_view::{
-    document::SavePoint, handlers::completion::ResponseContext, Document, Editor, ViewId,
+    document::SavePoint,
+    handlers::{completion::ResponseContext, word_index::WordIndex},
+    Document, Editor, ViewId,
 };
 
 use super::{
@@ -74,9 +76,18 @@ pub(super) fn completion(
         let text = rope.slice(..);
         let typed_word: Cow<_> = text.slice(typed_word_range).into();
         let prefix = if edit_diff == 0 { "" } else { &typed_word };
-        let items = word_index
-            .matches(&typed_word)
+        let mut seen = HashSet::new();
+        // A manual request should reflect the buffer immediately, even while its
+        // latest edits are waiting for the shared index's debounce interval.
+        let current_words = if trigger.kind == TriggerKind::Manual {
+            WordIndex::matches_in_text(text, &typed_word)
+        } else {
+            Vec::new()
+        };
+        let items = current_words
             .into_iter()
+            .chain(word_index.matches(&typed_word))
+            .filter(|word| seen.insert(word.clone()))
             .filter(|word| word.as_str() != typed_word.as_ref())
             .map(|word| {
                 let transaction =
