@@ -4262,7 +4262,7 @@ pub const TYPABLE_COMMAND_LIST: &[TypableCommand] = &[
     },
     TypableCommand {
         name: "chunk-next",
-        aliases: &[],
+        aliases: &["chn"],
         doc: "Move to the next diff chunk.",
         fun: chunk_next,
         completer: CommandCompleter::none(),
@@ -4273,7 +4273,7 @@ pub const TYPABLE_COMMAND_LIST: &[TypableCommand] = &[
     },
     TypableCommand {
         name: "chunk-previous",
-        aliases: &["prev"],
+        aliases: &["chp"],
         doc: "Move to the previous diff chunk.",
         fun: chunk_previous,
         completer: CommandCompleter::none(),
