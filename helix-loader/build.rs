@@ -15,6 +15,16 @@ fn main() {
         .and_then(|x| String::from_utf8(x.stdout).ok())
         .or_else(|| option_env!("HELIX_NIX_BUILD_REV").map(|s| s.to_string()));
 
+    let branch = Command::new("git")
+        .args(["branch", "--show-current"])
+        .output()
+        .ok()
+        .filter(|output| output.status.success())
+        .and_then(|output| String::from_utf8(output.stdout).ok())
+        .map(|branch| branch.trim().to_string());
+    let is_jak0b_build = std::env::var("HELIX_BUILD_NAME").as_deref() == Ok("jak0b")
+        || branch.as_deref() == Some("feat/jak0b-helix");
+
     let minor = if MINOR.len() == 1 {
         // Print single-digit months in '0M' format
         format!("0{MINOR}")
@@ -26,11 +36,13 @@ fn main() {
     } else {
         format!("{MAJOR}.{minor}.{PATCH}")
     };
+    let build_name = if is_jak0b_build { "-jak0b" } else { "" };
     let version: Cow<_> = match &git_hash {
-        Some(git_hash) => format!("{} ({})", calver, &git_hash[..8]).into(),
-        None => calver.into(),
+        Some(git_hash) => format!("{calver}{build_name} ({})", &git_hash[..8]).into(),
+        None => format!("{calver}{build_name}").into(),
     };
 
+    println!("cargo:rerun-if-env-changed=HELIX_BUILD_NAME");
     println!(
         "cargo:rustc-env=BUILD_TARGET={}",
         std::env::var("TARGET").unwrap()
