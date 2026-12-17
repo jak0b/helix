@@ -4221,7 +4221,7 @@ pub const TYPABLE_COMMAND_LIST: &[TypableCommand] = &[
         },
     },
     TypableCommand {
-        name: "stage-chunk",
+        name: "chunk-git-stage",
         aliases: &[],
         doc: "Stage the diff chunk at each selection in the Git index.",
         fun: stage_chunk,
@@ -4232,7 +4232,7 @@ pub const TYPABLE_COMMAND_LIST: &[TypableCommand] = &[
         },
     },
     TypableCommand {
-        name: "unstage-chunk",
+        name: "chunk-git-unstage",
         aliases: &[],
         doc: "Remove the staged diff chunk at each selection from the Git index.",
         fun: unstage_chunk,
