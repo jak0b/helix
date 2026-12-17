@@ -34,6 +34,7 @@ use std::{
     io::{stdin, IsTerminal},
     path::Path,
     sync::Arc,
+    time::Duration,
 };
 
 #[cfg_attr(windows, allow(unused_imports))]
@@ -308,6 +309,9 @@ impl Application {
     where
         S: Stream<Item = std::io::Result<TerminalEvent>> + Unpin,
     {
+        let mut vcs_refresh = tokio::time::interval(Duration::from_secs(2));
+        vcs_refresh.tick().await;
+
         loop {
             if self.editor.should_close() {
                 return false;
@@ -349,6 +353,11 @@ impl Application {
                     }
                     self.render().await;
                 }
+                _ = vcs_refresh.tick(), if !cfg!(feature = "integration") => {
+                    if self.refresh_vcs_diff_bases() {
+                        self.render().await;
+                    }
+                }
                 event = self.editor.wait_event() => {
                     let _idle_handled = self.handle_editor_event(event).await;
 
@@ -372,6 +381,44 @@ impl Application {
                 self.editor.reset_idle_timer();
             }
         }
+    }
+
+    /// Refreshes the HEAD diff base for every open tracked document, whether its
+    /// changes were staged by chunk or by whole buffer.
+    fn refresh_vcs_diff_bases(&mut self) -> bool {
+        let editor = &mut self.editor;
+        let providers = editor.diff_providers.clone();
+        let workspace_trust = editor.workspace_trust.clone();
+        let mut updated = false;
+
+        for doc in editor.documents_mut() {
+            let Some(path) = doc.path().map(Path::to_path_buf) else {
+                continue;
+            };
+            let trust_full = workspace_trust
+                .query(
+                    doc.workspace_root(),
+                    helix_loader::workspace_trust::TrustQuery::Git,
+                )
+                .is_trusted();
+            let Some(diff_base) = providers.get_diff_base(&path, trust_full) else {
+                continue;
+            };
+            let Ok((new_base, ..)) =
+                helix_view::document::from_reader(&mut diff_base.as_slice(), Some(doc.encoding()))
+            else {
+                continue;
+            };
+            let changed = doc
+                .diff_handle()
+                .is_none_or(|handle| handle.load().diff_base() != &new_base);
+            if changed {
+                doc.set_diff_base(diff_base);
+                updated = true;
+            }
+        }
+
+        updated
     }
 
     pub fn handle_config_events(&mut self, config_event: ConfigEvent) {
