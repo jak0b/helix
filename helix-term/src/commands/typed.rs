@@ -2961,6 +2961,24 @@ fn unstage_chunk(
     Ok(())
 }
 
+fn chunk_next(cx: &mut compositor::Context, _args: Args, event: PromptEvent) -> anyhow::Result<()> {
+    if event == PromptEvent::Validate {
+        super::goto_next_change_editor(cx.editor, Direction::Forward, 0);
+    }
+    Ok(())
+}
+
+fn chunk_previous(
+    cx: &mut compositor::Context,
+    _args: Args,
+    event: PromptEvent,
+) -> anyhow::Result<()> {
+    if event == PromptEvent::Validate {
+        super::goto_next_change_editor(cx.editor, Direction::Backward, 0);
+    }
+    Ok(())
+}
+
 fn stage_buffer(
     cx: &mut compositor::Context,
     _args: Args,
@@ -4281,7 +4299,7 @@ pub const TYPABLE_COMMAND_LIST: &[TypableCommand] = &[
         },
     },
     TypableCommand {
-        name: "stage-chunk",
+        name: "chunk-git-stage",
         aliases: &[],
         doc: "Stage the diff chunk at each selection in the Git index.",
         fun: stage_chunk,
@@ -4292,10 +4310,32 @@ pub const TYPABLE_COMMAND_LIST: &[TypableCommand] = &[
         },
     },
     TypableCommand {
-        name: "unstage-chunk",
+        name: "chunk-git-unstage",
         aliases: &[],
         doc: "Remove the staged diff chunk at each selection from the Git index.",
         fun: unstage_chunk,
+        completer: CommandCompleter::none(),
+        signature: Signature {
+            positionals: (0, Some(0)),
+            ..Signature::DEFAULT
+        },
+    },
+    TypableCommand {
+        name: "chunk-next",
+        aliases: &["chn"],
+        doc: "Move to the next diff chunk.",
+        fun: chunk_next,
+        completer: CommandCompleter::none(),
+        signature: Signature {
+            positionals: (0, Some(0)),
+            ..Signature::DEFAULT
+        },
+    },
+    TypableCommand {
+        name: "chunk-previous",
+        aliases: &["chp"],
+        doc: "Move to the previous diff chunk.",
+        fun: chunk_previous,
         completer: CommandCompleter::none(),
         signature: Signature {
             positionals: (0, Some(0)),

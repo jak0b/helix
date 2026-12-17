@@ -88,8 +88,10 @@
 | `:pipe-to` | Pipe each selection to the shell command, ignoring output. |
 | `:run-shell-command`, `:sh`, `:!` | Run a shell command |
 | `:reset-diff-change`, `:diffget`, `:diffg` | Reset the diff change at the cursor position. |
-| `:stage-chunk` | Stage the diff chunk at each selection in the Git index. |
-| `:unstage-chunk` | Remove the staged diff chunk at each selection from the Git index. |
+| `:chunk-git-stage` | Stage the diff chunk at each selection in the Git index. |
+| `:chunk-git-unstage` | Remove the staged diff chunk at each selection from the Git index. |
+| `:chunk-next`, `:chn` | Move to the next diff chunk. |
+| `:chunk-previous`, `:chp` | Move to the previous diff chunk. |
 | `:stage-buffer` | Stage the current buffer, including unsaved changes, in the Git index. |
 | `:unstage-buffer` | Remove all staged changes in the current buffer from the Git index. |
 | `:clear-register` | Clear given register. If no argument is provided, clear all registers. |
