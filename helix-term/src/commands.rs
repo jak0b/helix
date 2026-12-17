@@ -4272,6 +4272,10 @@ fn goto_prev_change(cx: &mut Context) {
 
 fn goto_next_change_impl(cx: &mut Context, direction: Direction) {
     let count = cx.count() as u32 - 1;
+    goto_next_change_editor(cx.editor, direction, count);
+}
+
+fn goto_next_change_editor(editor: &mut Editor, direction: Direction, count: u32) {
     let motion = move |editor: &mut Editor| {
         let (view, doc) = current!(editor);
         let doc_text = doc.text().slice(..);
@@ -4282,6 +4286,7 @@ fn goto_next_change_impl(cx: &mut Context, direction: Direction) {
             return;
         };
 
+        let mut moved = false;
         let selection = doc.selection(view.id).clone().transform(|range| {
             let cursor_line = range.cursor_line(doc_text) as u32;
 
@@ -4297,6 +4302,7 @@ fn goto_next_change_impl(cx: &mut Context, direction: Direction) {
             let Some(hunk_idx) = hunk_idx else {
                 return range;
             };
+            moved = true;
             let hunk = diff.nth_hunk(hunk_idx);
             let new_range = hunk_range(hunk, doc_text);
             if editor.mode == Mode::Select {
@@ -4312,10 +4318,18 @@ fn goto_next_change_impl(cx: &mut Context, direction: Direction) {
             }
         });
 
+        if !moved {
+            editor.set_status(match direction {
+                Direction::Forward => "No next diff chunk",
+                Direction::Backward => "No previous diff chunk",
+            });
+            return;
+        }
+
         push_jump(view, doc);
         doc.set_selection(view.id, selection)
     };
-    cx.editor.apply_motion(motion);
+    editor.apply_motion(motion);
 }
 
 /// Returns the [Range] for a [Hunk] in the given text.
